@@ -104,7 +104,7 @@ repeat task.wait() until c().ACBYPASS
 local player = game.Players.LocalPlayer
 
 local Window = UI:CreateWindow({
-    Title = "Remix HUB | Premium PVP [BLOCK SPIN]",
+    Title = "TEST | Premium PVP [BLOCK SPIN]",
     Subtitle = "x2nyx | Premium",
     Size = UDim2.fromOffset(700, 540),
     Theme = "Dark",
