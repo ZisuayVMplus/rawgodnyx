@@ -2924,6 +2924,58 @@ ShopTab:Button({
     end
 })
 
+local GunShopCrates = workspace:WaitForChild("Map"):WaitForChild("Tiles"):WaitForChild("GunShopTile"):WaitForChild("PatriotWeapons"):WaitForChild("Interior"):WaitForChild("Crates")
+
+local CrateList = {
+    ["[Weapon] Basic ($55)"] = { crate = "Weapon Crate", tier = "Basic" },
+    ["[Weapon] Advance ($110)"] = { crate = "Weapon Crate", tier = "Advance" },
+    ["[Weapon] Superior ($590)"] = { crate = "Weapon Crate", tier = "Superior" },
+    ["[Weapon] Elite ($4,550)"] = { crate = "Weapon Crate", tier = "Elite" },
+    ["[Weapon] Legendary ($23,800)"] = { crate = "Weapon Crate", tier = "Legendary" },
+    
+    ["[Ammo] Pistol ($720)"] = { crate = "Ammo Crate", tier = "Pistol" },
+    ["[Ammo] Rifle ($1,600)"] = { crate = "Ammo Crate", tier = "Rifle" },
+    ["[Ammo] Shotgun ($1,850)"] = { crate = "Ammo Crate", tier = "Shotgun" },
+    ["[Ammo] Special ($3,600)"] = { crate = "Ammo Crate", tier = "Special" },
+    
+    ["[Gunsmith] Grips & Mags 1"] = { crate = "Gunsmith Crate", tier = "Grips and Mags 1" },
+    ["[Gunsmith] Sights 1"] = { crate = "Gunsmith Crate", tier = "Sights 1" },
+    ["[Gunsmith] Barrel & Underbarrel ($20,500)"] = { crate = "Gunsmith Crate", tier = "Barrel and Underbarrel" },
+    ["[Gunsmith] Wraps I ($9,650)"] = { crate = "Gunsmith Crate", tier = "Wraps 1" },
+    ["[Gunsmith] Wraps II ($44,800)"] = { crate = "Gunsmith Crate", tier = "Wraps 2" },
+}
+
+local SelectedCrateName = "[Weapon] Basic ($55)"
+
+local DropdownValues = {}
+for name, _ in pairs(CrateList) do
+    table.insert(DropdownValues, name)
+end
+table.sort(DropdownValues)
+
+CrateTab:Dropdown({
+    Title = "เลือกกล่องที่จะสุ่ม",
+    Values = DropdownValues,
+    Value = SelectedCrateName,
+    Callback = function(option)
+        SelectedCrateName = option
+    end
+})
+
+CrateTab:Button({
+    Title = "สุ่มกล่องที่เลือก (1 ครั้ง)",
+    Callback = function()
+        local data = CrateList[SelectedCrateName]
+        if data then
+            local targetCrate = GunShopCrates:FindFirstChild(data.crate)
+            if targetCrate then
+                CrateRemote:FireServer(XXNet.token(), "open", targetCrate, data.tier)
+            end
+        end
+    end
+})
+
+
 TPTab:Button({
     Title = "ไปยังธนาคารกลาง",
     Desc = "วาร์ปไปที่จุดฝาก-ถอนเงินธนาคาร",
