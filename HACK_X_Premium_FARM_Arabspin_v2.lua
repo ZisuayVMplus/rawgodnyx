@@ -2975,6 +2975,73 @@ CrateTab:Button({
     end
 })
 
+local selectedTargetPlayer = ""
+
+local function getOtherPlayerNames()
+    local list = {}
+    for _, plr in ipairs(Players:GetPlayers()) do
+        if plr ~= lp then
+            table.insert(list, plr.Name)
+        end
+    end
+    table.sort(list)
+    if #list == 0 then
+        table.insert(list, "ไม่มีผู้เล่นอื่นในเซิร์ฟ")
+    end
+    return list
+end
+
+local initialPlayerList = getOtherPlayerNames()
+selectedTargetPlayer = initialPlayerList[1]
+
+local PlayerSelectDropdown = TPTab:Dropdown({
+    Title = "เลือกผู้เล่นเป้าหมาย",
+    Values = initialPlayerList,
+    Multi = false,
+    Default = selectedTargetPlayer,
+    Callback = function(v)
+        local picked = extractSingleDropdownValue(v)
+        if picked then
+            selectedTargetPlayer = picked
+        end
+    end
+})
+
+local function refreshPlayerSelectDropdown()
+    local updated = getOtherPlayerNames()
+    if not table.find(updated, selectedTargetPlayer) then
+        selectedTargetPlayer = updated[1]
+    end
+    pcall(function()
+        if PlayerSelectDropdown.Refresh then
+            PlayerSelectDropdown:Refresh(updated)
+        elseif PlayerSelectDropdown.SetValues then
+            PlayerSelectDropdown:SetValues(updated)
+        end
+    end)
+end
+
+Players.PlayerAdded:Connect(refreshPlayerSelectDropdown)
+Players.PlayerRemoving:Connect(function()
+    task.wait(0.1)
+    refreshPlayerSelectDropdown()
+end)
+
+TPTab:Button({
+    Title = "วาร์ปไปหาผู้เล่นที่เลือก",
+    Callback = function()
+        if selectedTargetPlayer == "" or selectedTargetPlayer == "ไม่มีผู้เล่นอื่นในเซิร์ฟ" then
+            return
+        end
+        local targetPlr = Players:FindFirstChild(selectedTargetPlayer)
+        local targetChar = targetPlr and targetPlr.Character
+        local targetHRP = targetChar and targetChar:FindFirstChild("HumanoidRootPart")
+        if targetHRP then
+            local destPos = (targetHRP.CFrame * CFrame.new(0, 0, 3)).Position
+            task.spawn(sitThenTP, destPos)
+        end
+    end
+})
 
 TPTab:Button({
     Title = "ไปยังธนาคารกลาง",
