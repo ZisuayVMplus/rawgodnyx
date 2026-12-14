@@ -1,0 +1,2280 @@
+if getgenv()._BaysideTaxiCleanup then
+    pcall(getgenv()._BaysideTaxiCleanup)
+end
+
+local WindUI = loadstring(game:HttpGet(
+    "https://github.com/Footagesus/WindUI/releases/latest/download/main.lua"
+))()
+
+getgenv().toggles   = getgenv().toggles   or {}
+getgenv().dropdowns = getgenv().dropdowns or {}
+getgenv().slides    = getgenv().slides    or {}
+getgenv().inputs    = getgenv().inputs    or {}
+
+if getgenv().Notify_Turn == nil then
+    getgenv().Notify_Turn = true
+end
+
+if getgenv().HideUserInfo == nil then
+    getgenv().HideUserInfo = false
+end
+
+local Players            = game:GetService("Players")
+local RS                 = game:GetService("ReplicatedStorage")
+local TweenService       = game:GetService("TweenService")
+local RunService         = game:GetService("RunService")
+local PathfindingService = game:GetService("PathfindingService")
+local UIS                = game:GetService("UserInputService")
+local CoreGui            = game:GetService("CoreGui")
+
+local LocalPlayer = Players.LocalPlayer
+local lp          = LocalPlayer
+local MAP_NAME    = "ARAB SPIN"
+
+-- เก็บรายชื่อ GUI เดิมก่อนสร้าง WindUI เพื่อซิงค์ตำแหน่งหน้าต่างได้แม่นยำ
+local existingGuis = {}
+local function collectGuis(parent)
+    if not parent then return end
+    for _, v in ipairs(parent:GetChildren()) do
+        if v:IsA("ScreenGui") then
+            existingGuis[v] = true
+        end
+    end
+end
+
+local safeHui = (gethui and gethui()) or nil
+collectGuis(safeHui)
+collectGuis(CoreGui)
+collectGuis(LocalPlayer:FindFirstChild("PlayerGui"))
+
+-- ==========================================
+-- 1. ลงทะเบียนธีม HX Royal Dark (ดำ - ม่วงนีออน - แดงคริมสัน - ทอง)
+-- ==========================================
+local hxTheme = {
+    Name                   = "HXRoyalDark",
+    Accent                 = Color3.fromHex("#a626ff"),
+    Background             = Color3.fromHex("#06030c"),
+    BackgroundTransparency = 0.06,
+    Outline                = Color3.fromHex("#9d24ff"),
+    Text                   = Color3.fromHex("#f4f6ff"),
+    Placeholder            = Color3.fromHex("#a894c9"),
+    Button                 = Color3.fromHex("#130924"),
+    ButtonHover            = Color3.fromHex("#240d38"),
+    Icon                   = Color3.fromHex("#c97aff"),
+    Hover                  = Color3.fromHex("#ff1e38"),
+
+    PanelBackground             = Color3.fromHex("#0b0517"),
+    PanelBackgroundTransparency = 0.12,
+
+    WindowBackground          = Color3.fromHex("#05020a"),
+    WindowShadow              = Color3.fromHex("#000000"),
+    WindowTopbarButtonIcon    = Color3.fromHex("#c97aff"),
+    WindowTopbarTitle         = Color3.fromHex("#f4f6ff"),
+    WindowTopbarAuthor        = Color3.fromHex("#ff1e38"),
+    WindowTopbarIcon          = Color3.fromHex("#ffc800"),
+
+    TabBackground = Color3.fromHex("#0d061a"),
+    TabTitle      = Color3.fromHex("#f4f6ff"),
+    TabIcon       = Color3.fromHex("#b84dff"),
+
+    ElementBackground      = Color3.fromHex("#0f071f"),
+    ElementBackgroundHover = Color3.fromHex("#1b0c33"),
+    ElementTitle           = Color3.fromHex("#f4f6ff"),
+    ElementDesc            = Color3.fromHex("#b5a3d4"),
+    ElementIcon            = Color3.fromHex("#ff1e38"),
+
+    PopupBackground             = Color3.fromHex("#090414"),
+    PopupBackgroundTransparency = 0,
+    PopupTitle                  = Color3.fromHex("#f4f6ff"),
+    PopupContent                = Color3.fromHex("#d4c4f0"),
+    PopupIcon                   = Color3.fromHex("#ff1e38"),
+
+    DialogBackground             = Color3.fromHex("#090414"),
+    DialogBackgroundTransparency = 0,
+    DialogTitle                  = Color3.fromHex("#f4f6ff"),
+    DialogContent                = Color3.fromHex("#d4c4f0"),
+    DialogIcon                   = Color3.fromHex("#a626ff"),
+
+    Toggle       = Color3.fromHex("#140926"),
+    ToggleBar    = Color3.fromHex("#ff1e38"),
+    Checkbox     = Color3.fromHex("#140926"),
+    CheckboxIcon = Color3.fromHex("#ffc800"),
+    Slider       = Color3.fromHex("#140926"),
+    SliderThumb  = Color3.fromHex("#ff1e38"),
+}
+
+if WindUI.Themes and WindUI.Themes.Dark then
+    for k, v in pairs(WindUI.Themes.Dark) do
+        if hxTheme[k] == nil then
+            hxTheme[k] = v
+        end
+    end
+end
+
+WindUI:AddTheme(hxTheme)
+WindUI:SetTheme("HXRoyalDark")
+
+-- ==========================================
+-- 2. สร้างหน้าต่างหลัก WindUI
+-- ==========================================
+local Window = WindUI:CreateWindow({
+    Title  = "HACK X TH",
+    Author = MAP_NAME,
+    Folder = "Honymoon_Official",
+
+    Size    = UDim2.fromOffset(580, 460),
+    MinSize = Vector2.new(560, 350),
+    MaxSize = Vector2.new(850, 560),
+
+    Transparent = true,
+    Theme       = "HXRoyalDark",
+    Resizable   = true,
+
+    SideBarWidth                = 200,
+    BackgroundImageTransparency = 0.50,
+    HideSearchBar               = true,
+    ScrollBarEnabled            = false,
+
+    User = {
+        Enabled   = not getgenv().HideUserInfo,
+        Anonymous = getgenv().HideUserInfo,
+        Name      = LocalPlayer.DisplayName,
+        Tag       = "@" .. LocalPlayer.Name,
+        Image     = ("rbxthumb://type=AvatarHeadShot&id=%d&w=150&h=150"):format(LocalPlayer.UserId),
+        Callback  = function() end,
+    },
+})
+
+Window:SetBackgroundImage("rbxassetid://86949082023913")
+
+Window:Tag({
+    Title  = "1.1.1 • VIP",
+    Icon   = "crown",
+    Color  = Color3.fromHex("#ff1e38"),
+    Radius = 6,
+})
+
+Window:EditOpenButton({
+    Enabled = false,
+})
+
+-- ==========================================
+-- 3. ตั้งค่าระบบ Auto Taxi / Auto Spawn / Continuous Repair
+-- ==========================================
+local XXSpin           = RS:WaitForChild("XXSpin")
+local XXNet            = require(XXSpin:WaitForChild("XXNet"))
+local BaysideJobAction = XXSpin:WaitForChild("BaysideJobAction")
+local BaysideJobEvent  = XXSpin:WaitForChild("BaysideJobEvent")
+local HurricaneAction  = XXSpin:FindFirstChild("HurricaneAction") or RS:FindFirstChild("HurricaneAction", true)
+local VehicleRepair    = XXSpin:FindFirstChild("VehicleRepair") or RS:FindFirstChild("VehicleRepair", true)
+
+getgenv().AutoTaxi        = false
+getgenv().AutoRepair      = true
+getgenv().AutoSpawnCar    = true
+getgenv().NoclipMode      = true
+getgenv().UseRoadPath     = true
+getgenv().FullRepairCost  = 9000
+getgenv().TaxiCar         = getgenv().TaxiCar or "Auto"
+getgenv().TaxiCarSlot     = getgenv().TaxiCarSlot or 1
+getgenv().TaxiSpeed       = 100
+getgenv().StopOffset      = 5.5
+getgenv().RestoreDistance = 22
+
+local currentTarget          = nil
+local currentPhase           = "idle"
+local taxiActive             = false
+local lastTargetTick         = tick()
+local lastJobCall            = 0
+local lastSpawnAttempt       = 0
+local lastImpactRepair       = 0
+local savedCollisions        = {}
+local savedTouches           = {}
+local watchedCars            = setmetatable({}, { __mode = "k" })
+local cachedGroundOffset     = setmetatable({}, { __mode = "k" })
+local cachedFullRepairByName = {}
+local connections            = {}
+local scriptAlive            = true
+
+local function addConn(conn)
+    if conn then
+        table.insert(connections, conn)
+    end
+    return conn
+end
+
+local function safeRemoveLiteral(str, sub)
+    if type(str) ~= "string" or type(sub) ~= "string" or sub == "" then
+        return str or ""
+    end
+    local out = str
+    while true do
+        local s, e = string.find(out, sub, 1, true)
+        if not s then break end
+        out = string.sub(out, 1, s - 1) .. string.sub(out, e + 1)
+    end
+    return out
+end
+
+local function isProtectedInstance(inst)
+    if not inst then return true end
+    if inst:IsA("Terrain") or inst == workspace.CurrentCamera then
+        return true
+    end
+    for _, plr in ipairs(Players:GetPlayers()) do
+        if plr.Character and (inst == plr.Character or inst:IsDescendantOf(plr.Character)) then
+            return true
+        end
+    end
+    local model = inst:IsA("Model") and inst or inst:FindFirstAncestorOfClass("Model")
+    if model and model:FindFirstChildWhichIsA("VehicleSeat", true) then
+        return true
+    end
+    return false
+end
+
+local function processClientMapObject(v)
+    if not v or not v.Parent or isProtectedInstance(v) then return end
+    local nl = v.Name:lower()
+    if nl == "vehicleblockers" or v.Name == "DoorSystem" or v.Name == "BasementDoor" then
+        pcall(function()
+            for _, x in ipairs(v:GetDescendants()) do
+                if x:IsA("BasePart") then
+                    x.CanCollide = false
+                    x.CanTouch = false
+                end
+            end
+        end)
+    end
+end
+
+pcall(function()
+    for _, v in ipairs(workspace:GetDescendants()) do
+        processClientMapObject(v)
+    end
+end)
+
+addConn(workspace.DescendantAdded:Connect(function(v)
+    if not scriptAlive or not getgenv().AutoTaxi then return end
+    processClientMapObject(v)
+end))
+
+local function safeToken()
+    local ok, tok = pcall(function()
+        return XXNet.token()
+    end)
+    return ok and tok or nil
+end
+
+local function callRemote(remote, ...)
+    if not remote then return false, nil end
+    local args = { ... }
+    local argc = select("#", ...)
+    if remote:IsA("RemoteFunction") then
+        local ok, res = pcall(function()
+            return remote:InvokeServer(table.unpack(args, 1, argc))
+        end)
+        return ok, res
+    elseif remote:IsA("RemoteEvent") then
+        local ok = pcall(function()
+            remote:FireServer(table.unpack(args, 1, argc))
+        end)
+        return ok, ok
+    end
+    return false, nil
+end
+
+local function getCash()
+    local dataCash = nil
+    local hudCash = nil
+    pcall(function()
+        for _, attr in ipairs({ "Cash", "Money", "Coins", "Wallet", "XXCash", "XXMoney" }) do
+            local v = lp:GetAttribute(attr)
+            if type(v) == "number" then
+                dataCash = math.max(dataCash or 0, v)
+            end
+        end
+        for k, v in pairs(lp:GetAttributes()) do
+            local kl = tostring(k):lower()
+            if (kl:find("cash") or kl:find("money") or kl:find("wallet")) and not kl:find("bank") and type(v) == "number" then
+                dataCash = math.max(dataCash or 0, v)
+            end
+        end
+        local ls = lp:FindFirstChild("leaderstats")
+        if ls then
+            for _, obj in ipairs(ls:GetChildren()) do
+                local n = obj.Name:lower()
+                if (n:find("cash") or n:find("money") or n:find("wallet")) and not n:find("bank") and typeof(obj.Value) == "number" then
+                    dataCash = math.max(dataCash or 0, obj.Value)
+                end
+            end
+        end
+        local pgui = lp:FindFirstChild("PlayerGui")
+        if pgui then
+            for _, lbl in ipairs(pgui:GetDescendants()) do
+                if lbl:IsA("TextLabel") and lbl.Visible then
+                    local txt = lbl.Text
+                    if txt:find("%$") then
+                        local clean = txt:gsub(",", "")
+                        local numStr = clean:match("^%s*%$%s*(%d+)%s*$")
+                        if numStr then
+                            local n = tonumber(numStr)
+                            if n ~= nil and lbl.AbsolutePosition.Y < 140 then
+                                hudCash = math.max(hudCash or 0, n)
+                            end
+                        end
+                    end
+                end
+            end
+        end
+    end)
+    return dataCash or hudCash or 0
+end
+
+local function isOwnedByLocalPlayer(model)
+    if not model or not model:IsA("Model") then return false end
+    local nameLower = model.Name:lower()
+    if (lp.Name ~= "" and nameLower:find(lp.Name:lower(), 1, true))
+        or (lp.DisplayName ~= "" and nameLower:find(lp.DisplayName:lower(), 1, true)) then
+        return true
+    end
+    for _, v in pairs(model:GetAttributes()) do
+        if v == lp.UserId or tostring(v) == lp.Name or tostring(v) == tostring(lp.UserId) then
+            return true
+        end
+    end
+    for _, obj in ipairs(model:GetChildren()) do
+        if obj:IsA("StringValue") or obj:IsA("IntValue") or obj:IsA("NumberValue") or obj:IsA("ObjectValue") then
+            local n = obj.Name:lower()
+            if n:find("owner") or n:find("player") or n:find("driver") or n:find("user") then
+                local val = obj.Value
+                if val == lp or val == lp.UserId or tostring(val) == lp.Name or tostring(val) == tostring(lp.UserId) then
+                    return true
+                end
+            end
+        end
+    end
+    return false
+end
+
+-- ค้นหารถของตัวเองทั่วทั้งแมป (ไม่จำกัดระยะ 150 studs)
+local function findVehicleAndSeat()
+    local char = lp.Character
+    local hum = char and char:FindFirstChildOfClass("Humanoid")
+    local hrp = char and char:FindFirstChild("HumanoidRootPart")
+
+    if hum and hum.SeatPart and hum.SeatPart:IsA("VehicleSeat") then
+        local car = hum.SeatPart:FindFirstAncestorOfClass("Model")
+        if car then
+            return car, hum.SeatPart
+        end
+    end
+
+    local ownedCar, ownedSeat = nil, nil
+    local nearestCar, nearestSeat = nil, nil
+    local nearestDist = 140
+
+    local containers = { workspace }
+    for _, folderName in ipairs({ "Vehicles", "Cars", "SpawnedVehicles", "PlayerVehicles" }) do
+        local f = workspace:FindFirstChild(folderName)
+        if f then
+            table.insert(containers, f)
+        end
+    end
+
+    local checked = {}
+    for _, container in ipairs(containers) do
+        for _, obj in ipairs(container:GetChildren()) do
+            if obj:IsA("Model") and not checked[obj] and not Players:GetPlayerFromCharacter(obj) then
+                checked[obj] = true
+                local seat = obj:FindFirstChildWhichIsA("VehicleSeat", true)
+                if seat and (seat.Occupant == nil or seat.Occupant == hum) then
+                    if isOwnedByLocalPlayer(obj) then
+                        ownedCar = obj
+                        ownedSeat = seat
+                        break
+                    elseif hrp then
+                        local d = (seat.Position - hrp.Position).Magnitude
+                        if d < nearestDist then
+                            nearestDist = d
+                            nearestCar = obj
+                            nearestSeat = seat
+                        end
+                    end
+                end
+            end
+        end
+        if ownedCar then break end
+    end
+
+    if ownedCar and ownedSeat then
+        return ownedCar, ownedSeat
+    end
+    return nearestCar, nearestSeat
+end
+
+-- สแกนหาชื่อรถและช่อง Slot ที่ผู้เล่นครอบครองอยู่จริงในตัว/คลังรถ/UI
+local function detectOwnedCarAndSlot()
+    local manualName = tostring(getgenv().TaxiCar or ""):gsub("^%s+", ""):gsub("%s+$", "")
+    local manualSlot = tonumber(getgenv().TaxiCarSlot) or 1
+
+    if manualName ~= "" and manualName:lower() ~= "auto" then
+        return manualName, manualSlot
+    end
+
+    local detectedName = nil
+    local detectedSlot = manualSlot
+
+    -- 1. ตรวจจากข้อมูลในตัวผู้เล่น (Attributes / Folders / Values)
+    pcall(function()
+        for _, folderName in ipairs({ "Vehicles", "Cars", "Garage", "OwnedVehicles", "OwnedCars", "Data", "PlayerData", "Inventory" }) do
+            local folder = lp:FindFirstChild(folderName)
+            if folder then
+                for _, item in ipairs(folder:GetChildren()) do
+                    if (item:IsA("BoolValue") and item.Value == true)
+                        or item:IsA("Folder")
+                        or item:IsA("IntValue")
+                        or item:IsA("NumberValue") then
+                        local n = item.Name
+                        if n ~= "" and not n:lower():find("slot") and not n:lower():find("max") then
+                            detectedName = n
+                            local sAttr = item:GetAttribute("Slot") or item:GetAttribute("CarSlot")
+                            if type(sAttr) == "number" and sAttr >= 1 then
+                                detectedSlot = sAttr
+                            end
+                            break
+                        end
+                    elseif item:IsA("StringValue") and item.Value ~= "" then
+                        local nl = item.Name:lower()
+                        if nl:find("car") or nl:find("vehicle") or nl:find("equip") or nl:find("selected") then
+                            detectedName = item.Value
+                            break
+                        end
+                    end
+                end
+            end
+            if detectedName then break end
+        end
+
+        if not detectedName then
+            for k, v in pairs(lp:GetAttributes()) do
+                local kl = tostring(k):lower()
+                if (kl:find("equippedcar") or kl:find("selectedcar") or kl:find("activevehicle") or kl:find("currentcar"))
+                    and type(v) == "string" and v ~= "" then
+                    detectedName = v
+                    break
+                end
+            end
+        end
+    end)
+
+    -- 2. ตรวจจากหน้าต่าง Garage / Car Menu ใน PlayerGui (บริเวณปุ่มซ่อมแซม/เรียกรถ)
+    if not detectedName then
+        pcall(function()
+            local pgui = lp:FindFirstChild("PlayerGui")
+            if not pgui then return end
+
+            local validCars = {}
+            for _, mod in ipairs(RS:GetDescendants()) do
+                if mod:IsA("ModuleScript") then
+                    local mn = mod.Name:lower()
+                    if mn:find("vehicle") or mn:find("car") or mn:find("dealer") or mn:find("garage") then
+                        local ok, data = pcall(require, mod)
+                        if ok and type(data) == "table" then
+                            for k, v in pairs(data) do
+                                if type(k) == "string" and #k >= 2 and type(v) == "table" then
+                                    validCars[k:lower()] = k
+                                elseif type(v) == "table" and type(v.Name) == "string" then
+                                    validCars[v.Name:lower()] = v.Name
+                                end
+                            end
+                        end
+                    end
+                end
+            end
+
+            for _, obj in ipairs(pgui:GetDescendants()) do
+                if obj:IsA("TextLabel") or obj:IsA("TextButton") then
+                    local txt = tostring(obj.Text or ""):gsub("^%s+", ""):gsub("%s+$", "")
+                    if txt ~= "" and validCars[txt:lower()] then
+                        -- เช็กว่าการ์ดนี้ไม่ถูกล็อก
+                        local card = obj.Parent
+                        local locked = false
+                        if card then
+                            for _, sub in ipairs(card:GetDescendants()) do
+                                if sub:IsA("TextLabel") or sub:IsA("TextButton") then
+                                    local st = tostring(sub.Text):lower()
+                                    if st:find("buy") or st:find("ซื้อ") or st:find("lock") or st:find("ล็อก") then
+                                        locked = true
+                                        break
+                                    end
+                                end
+                            end
+                        end
+                        if not locked then
+                            detectedName = validCars[txt:lower()]
+                            break
+                        end
+                    end
+                end
+            end
+        end)
+    end
+
+    return detectedName or "Urus", detectedSlot
+end
+
+local function getVehicleModelName(car)
+    local configured, _ = detectOwnedCarAndSlot()
+    if car then
+        for _, attr in ipairs({ "VehicleName", "CarName", "ModelName", "ItemName" }) do
+            local v = car:GetAttribute(attr)
+            if type(v) == "string" and v ~= "" then
+                return v
+            end
+        end
+        if configured ~= "" and car.Name:lower():find(configured:lower(), 1, true) then
+            return configured
+        end
+        local cleaned = safeRemoveLiteral(car.Name, lp.Name)
+        cleaned = safeRemoveLiteral(cleaned, lp.DisplayName)
+        cleaned = cleaned:gsub("[^%w]", "")
+        if cleaned ~= "" then
+            return cleaned
+        end
+    end
+    return configured
+end
+
+local function readVehicleHealth(car)
+    if not car then return nil, nil, nil, false end
+    local curHp, maxHp, curDamage, isDestroyed = nil, nil, nil, false
+
+    local function scanAttributes(inst)
+        if not inst then return end
+        for k, v in pairs(inst:GetAttributes()) do
+            local kl = tostring(k):lower()
+            if type(v) == "number" then
+                if kl:find("max") and (kl:find("health") or kl:find("hp") or kl:find("durability")) then
+                    maxHp = math.max(maxHp or 0, v)
+                elseif kl == "health" or kl == "hp" or kl == "carhealth" or kl == "vehiclehealth" or kl == "currenthealth" or kl == "durability" or kl == "condition" then
+                    curHp = v
+                elseif kl == "damage" or kl == "cardamage" or kl == "vehicledamage" then
+                    curDamage = v
+                end
+            elseif type(v) == "boolean" then
+                if (kl == "destroyed" or kl == "broken" or kl == "isdestroyed" or kl == "isbroken" or kl == "totaled") and v == true then
+                    isDestroyed = true
+                end
+            end
+        end
+    end
+
+    scanAttributes(car)
+    local seat = car:FindFirstChildWhichIsA("VehicleSeat", true)
+    scanAttributes(seat)
+
+    for _, obj in ipairs(car:GetDescendants()) do
+        if obj:IsA("NumberValue") or obj:IsA("IntValue") then
+            local nl = obj.Name:lower()
+            if nl:find("max") and (nl:find("health") or nl:find("hp") or nl:find("durability")) then
+                maxHp = math.max(maxHp or 0, obj.Value)
+            elseif nl == "health" or nl == "hp" or nl == "carhealth" or nl == "vehiclehealth" or nl == "currenthealth" or nl == "durability" or nl == "condition" then
+                curHp = obj.Value
+            elseif nl == "damage" or nl == "cardamage" or nl == "vehicledamage" then
+                curDamage = obj.Value
+            end
+        elseif obj:IsA("BoolValue") then
+            local nl = obj.Name:lower()
+            if (nl == "destroyed" or nl == "broken" or nl == "isdestroyed" or nl == "isbroken" or nl == "totaled") and obj.Value == true then
+                isDestroyed = true
+            end
+        elseif obj:IsA("Humanoid") then
+            curHp = obj.Health
+            maxHp = obj.MaxHealth
+        elseif obj:IsA("BasePart") then
+            local pn = obj.Name:lower()
+            if pn == "engine" or pn == "chassis" or pn == "body" or obj == car.PrimaryPart then
+                scanAttributes(obj)
+            end
+        end
+    end
+
+    if curHp ~= nil and curHp <= 0 then
+        isDestroyed = true
+    end
+    return curHp, maxHp, curDamage, isDestroyed
+end
+
+-- อ่านราคาซ่อมจากปุ่ม "ซ่อมแซม" ใน PlayerGui โดยตรง
+local function readExactRepairFromGui(carName)
+    local foundCost = nil
+    local repairBtnObj = nil
+    pcall(function()
+        local pgui = lp:FindFirstChild("PlayerGui")
+        if not pgui then return end
+        local carLower = tostring(carName or ""):lower()
+
+        for _, obj in ipairs(pgui:GetDescendants()) do
+            if obj:IsA("TextLabel") or obj:IsA("TextButton") then
+                local txt = tostring(obj.Text or "")
+                local lower = txt:lower()
+                if lower:find("repair") or lower:find("ซ่อม") then
+                    if obj:IsA("GuiButton") then
+                        repairBtnObj = obj
+                    elseif obj.Parent and obj.Parent:IsA("GuiButton") then
+                        repairBtnObj = obj.Parent
+                    end
+
+                    local clean = txt:gsub(",", "")
+                    local num = tonumber(clean:match("%$%s*(%d+)")) or tonumber(clean:match("(%d+)%s*$")) or tonumber(clean:match("(%d+)"))
+                    if num and num > 0 then
+                        foundCost = num
+                        return
+                    end
+
+                    local container = obj.Parent and obj.Parent.Parent
+                    if container then
+                        for _, sib in ipairs(container:GetDescendants()) do
+                            if sib:IsA("TextLabel") or sib:IsA("TextButton") then
+                                local stxt = tostring(sib.Text or "")
+                                if stxt:find("%$") or stxt:lower():find("bath") or stxt:lower():find("บาท") then
+                                    local sclean = stxt:gsub(",", "")
+                                    local snum = tonumber(sclean:match("%$%s*(%d+)")) or tonumber(sclean:match("(%d+)"))
+                                    if snum and snum > 0 then
+                                        if carLower == "" or tostring(container.Name):lower():find(carLower, 1, true) then
+                                            foundCost = snum
+                                            return
+                                        elseif not foundCost then
+                                            foundCost = snum
+                                        end
+                                    end
+                                end
+                            end
+                        end
+                    end
+                end
+            end
+        end
+    end)
+    return foundCost, repairBtnObj
+end
+
+local function getFullRepairPrice(car, carName)
+    if cachedFullRepairByName[carName] then
+        return cachedFullRepairByName[carName]
+    end
+    local resolved = nil
+    if car then
+        for _, k in ipairs({ "RepairCost", "RepairPrice", "MaxRepair", "MaxRepairCost" }) do
+            local v = car:GetAttribute(k)
+            if type(v) == "number" and v > 0 then
+                resolved = v
+                break
+            end
+        end
+        if not resolved then
+            for _, k in ipairs({ "Price", "CarPrice", "VehiclePrice", "Cost", "Value" }) do
+                local v = car:GetAttribute(k)
+                if type(v) == "number" and v >= 1000 then
+                    resolved = math.max(1, math.floor(v * 0.1))
+                    break
+                end
+            end
+        end
+    end
+
+    if not resolved then
+        pcall(function()
+            local targetLower = tostring(carName):lower()
+            for _, mod in ipairs(RS:GetDescendants()) do
+                if mod:IsA("ModuleScript") then
+                    local mn = mod.Name:lower()
+                    if mn:find("vehicle") or mn:find("car") or mn:find("dealer") or mn:find("shop") or mn:find("garage") then
+                        local ok, data = pcall(require, mod)
+                        if ok and type(data) == "table" then
+                            local entry = data[carName]
+                            if not entry then
+                                for k, v in pairs(data) do
+                                    if tostring(k):lower() == targetLower and type(v) == "table" then
+                                        entry = v
+                                        break
+                                    elseif type(v) == "table" and tostring(v.Name or v.Model or ""):lower() == targetLower then
+                                        entry = v
+                                        break
+                                    end
+                                end
+                            end
+                            if type(entry) == "table" then
+                                local rep = entry.RepairCost or entry.RepairPrice or entry.MaxRepair
+                                local prc = entry.Price or entry.Cost or entry.Value
+                                if type(rep) == "number" and rep > 0 then
+                                    resolved = rep
+                                    break
+                                elseif type(prc) == "number" and prc >= 1000 then
+                                    resolved = math.max(1, math.floor(prc * 0.1))
+                                    break
+                                end
+                            end
+                        end
+                    end
+                end
+            end
+        end)
+    end
+
+    if not resolved then
+        resolved = math.max(1, math.floor(tonumber(getgenv().FullRepairCost) or 9000))
+    end
+    cachedFullRepairByName[carName] = resolved
+    return resolved
+end
+
+local function computeDynamicRepairCost(car, carName, curHp, maxHp, curDamage, isDestroyed)
+    local guiCost, _ = readExactRepairFromGui(carName)
+    if guiCost and guiCost > 0 then
+        return guiCost, guiCost
+    end
+    local fullCost = getFullRepairPrice(car, carName)
+    if isDestroyed then
+        return fullCost, fullCost
+    end
+    if curHp ~= nil and maxHp ~= nil and maxHp > 0 then
+        local missing = math.max(0, maxHp - curHp)
+        if missing <= 0.1 then return 0, 0 end
+        local ratio = math.clamp(missing / maxHp, 0.01, 1)
+        return math.max(1, math.round(fullCost * ratio)), math.max(1, math.floor(fullCost * ratio))
+    end
+    if curDamage ~= nil and curDamage > 0 then
+        local baseScale = (maxHp and maxHp > 0) and maxHp or 100
+        local ratio = math.clamp(curDamage / baseScale, 0.01, 1)
+        return math.max(1, math.round(fullCost * ratio)), math.max(1, math.floor(fullCost * ratio))
+    end
+    return fullCost, fullCost
+end
+
+-- ตรวจจับเอฟเฟกต์ความเสียหายบนตัวรถ (ควัน/ไฟไหม้)
+local function hasVisualDamageEffects(car)
+    if not car then return false end
+    local damaged = false
+    pcall(function()
+        for _, desc in ipairs(car:GetDescendants()) do
+            if desc:IsA("Fire") and desc.Enabled then
+                damaged = true
+                break
+            elseif desc:IsA("Smoke") and desc.Enabled then
+                damaged = true
+                break
+            elseif desc:IsA("ParticleEmitter") and desc.Enabled then
+                local nl = desc.Name:lower()
+                if nl:find("smoke") or nl:find("fire") or nl:find("damage") or nl:find("spark") then
+                    damaged = true
+                    break
+                end
+            end
+        end
+    end)
+    return damaged
+end
+
+-- ฟังก์ชันสั่งซ่อมรถทันที (ใช้ได้ทั้งจาก Loop ตลอดเวลา และจาก Event)
+local function triggerInstantRepair(car, forceRepair)
+    if not scriptAlive or not getgenv().AutoRepair or not VehicleRepair or not car or not car.Parent then
+        return
+    end
+
+    local tracker = watchedCars[car]
+    if not tracker then
+        local iHp, iMax, iDmg, _ = readVehicleHealth(car)
+        tracker = {
+            knownMaxHp = iMax or iHp,
+            prevHp = iHp,
+            prevDamage = iDmg,
+            isRepairing = false,
+            lastRepairTick = 0,
+        }
+        watchedCars[car] = tracker
+    end
+
+    if tracker.isRepairing or (tick() - tracker.lastRepairTick < 1.2) then
+        return
+    end
+
+    local carName = getVehicleModelName(car)
+    local curHp, maxHp, curDamage, isDestroyed = readVehicleHealth(car)
+    if maxHp ~= nil and maxHp > (tracker.knownMaxHp or 0) then
+        tracker.knownMaxHp = maxHp
+    end
+    if curHp ~= nil and curHp > (tracker.knownMaxHp or 0) then
+        tracker.knownMaxHp = curHp
+    end
+
+    local effectiveMax = maxHp or tracker.knownMaxHp
+    local guiCost, repairBtn = readExactRepairFromGui(carName)
+    local visualDmg = hasVisualDamageEffects(car)
+
+    local needsRepair = forceRepair
+        or isDestroyed
+        or visualDmg
+        or (guiCost ~= nil and guiCost > 0)
+        or (curHp ~= nil and effectiveMax ~= nil and curHp < effectiveMax - 0.1)
+        or (curDamage ~= nil and curDamage > 0.1)
+
+    if not needsRepair then
+        return
+    end
+
+    local cost, altCost = computeDynamicRepairCost(car, carName, curHp, effectiveMax, curDamage, isDestroyed)
+    if cost <= 0 or getCash() < cost then
+        return
+    end
+
+    local tok = safeToken()
+    if not tok then return end
+
+    tracker.isRepairing = true
+    tracker.lastRepairTick = tick()
+
+    task.spawn(function()
+        local _, detectedSlot = detectOwnedCarAndSlot()
+        local slot = tonumber(getgenv().TaxiCarSlot) or detectedSlot or 1
+
+        callRemote(VehicleRepair, tok, carName, cost, slot)
+
+        -- เผื่อกรณีเกมผูกระบบซ่อมไว้กับปุ่ม "ซ่อมแซม" ใน UI ด้วย
+        if repairBtn and firesignal then
+            pcall(function() firesignal(repairBtn.MouseButton1Click) end)
+            pcall(function() firesignal(repairBtn.Activated) end)
+        end
+
+        task.wait(0.45)
+
+        local afterHp, _, afterDmg, afterDead = readVehicleHealth(car)
+        local stillDamaged = afterDead
+            or hasVisualDamageEffects(car)
+            or (afterHp ~= nil and curHp ~= nil and afterHp <= curHp + 0.1)
+            or (afterDmg ~= nil and afterDmg > 0)
+
+        if stillDamaged and altCost > 0 and altCost ~= cost and getCash() >= altCost then
+            local tok2 = safeToken()
+            if tok2 then
+                callRemote(VehicleRepair, tok2, carName, altCost, slot)
+                task.wait(0.35)
+                afterHp, _, afterDmg = readVehicleHealth(car)
+            end
+        end
+
+        if afterHp ~= nil then
+            if not tracker.knownMaxHp or afterHp > tracker.knownMaxHp then
+                tracker.knownMaxHp = afterHp
+            end
+            tracker.prevHp = afterHp
+        end
+        tracker.prevDamage = afterDmg
+        tracker.isRepairing = false
+    end)
+end
+
+local function setupVehicleDamageWatcher(car)
+    if not car or watchedCars[car] then return end
+    local initialHp, initialMaxHp, initialDamage, initialDestroyed = readVehicleHealth(car)
+    local tracker = {
+        knownMaxHp = initialMaxHp or initialHp,
+        prevHp = initialHp,
+        prevDamage = initialDamage,
+        isRepairing = false,
+        lastRepairTick = 0
+    }
+    watchedCars[car] = tracker
+
+    local function onHealthMetricUpdated()
+        if not scriptAlive or not getgenv().AutoRepair or not car or not car.Parent then return end
+        local curHp, maxHp, curDamage, isDestroyed = readVehicleHealth(car)
+        if maxHp ~= nil and maxHp > (tracker.knownMaxHp or 0) then tracker.knownMaxHp = maxHp end
+        if curHp ~= nil and curHp > (tracker.knownMaxHp or 0) then tracker.knownMaxHp = curHp end
+
+        local effectiveMax = maxHp or tracker.knownMaxHp
+        local damagedNow = isDestroyed
+
+        if curHp ~= nil then
+            if tracker.prevHp ~= nil and curHp < tracker.prevHp - 0.1 then
+                damagedNow = true
+            elseif effectiveMax ~= nil and curHp < effectiveMax - 0.5 then
+                damagedNow = true
+            end
+            tracker.prevHp = curHp
+        end
+
+        if curDamage ~= nil then
+            if tracker.prevDamage ~= nil and curDamage > tracker.prevDamage + 0.1 then
+                damagedNow = true
+            elseif curDamage > 0 then
+                damagedNow = true
+            end
+            tracker.prevDamage = curDamage
+        end
+
+        if damagedNow then
+            triggerInstantRepair(car, true)
+        end
+    end
+
+    addConn(car.AttributeChanged:Connect(onHealthMetricUpdated))
+    local seat = car:FindFirstChildWhichIsA("VehicleSeat", true)
+    if seat then
+        addConn(seat.AttributeChanged:Connect(onHealthMetricUpdated))
+    end
+
+    for _, obj in ipairs(car:GetDescendants()) do
+        if obj:IsA("NumberValue") or obj:IsA("IntValue") or obj:IsA("BoolValue") then
+            local nl = obj.Name:lower()
+            if nl:find("health") or nl:find("hp") or nl:find("durability") or nl:find("condition") or nl:find("damage") or nl:find("destroy") or nl:find("broken") then
+                addConn(obj.Changed:Connect(onHealthMetricUpdated))
+            end
+        elseif obj:IsA("Humanoid") then
+            addConn(obj.HealthChanged:Connect(onHealthMetricUpdated))
+        elseif obj:IsA("BasePart") then
+            local pn = obj.Name:lower()
+            if pn == "engine" or pn == "chassis" or pn == "body" or obj == car.PrimaryPart then
+                addConn(obj.AttributeChanged:Connect(onHealthMetricUpdated))
+            end
+        end
+    end
+
+    triggerInstantRepair(car, initialDestroyed)
+end
+
+-- ลูปซ่อมรถอัตโนมัติตลอดเวลา (เช็กทุก 0.45 วินาที + จับแรงชน)
+task.spawn(function()
+    local prevVel = Vector3.zero
+    while scriptAlive do
+        task.wait(0.45)
+        if not getgenv().AutoRepair then
+            prevVel = Vector3.zero
+            continue
+        end
+
+        pcall(function()
+            local car, seat = findVehicleAndSeat()
+            if not car or not car.Parent then
+                prevVel = Vector3.zero
+                return
+            end
+
+            setupVehicleDamageWatcher(car)
+
+            local refPart = seat or car.PrimaryPart or car:FindFirstChildWhichIsA("BasePart")
+            local impactForce = false
+            if refPart then
+                local curVel = refPart.AssemblyLinearVelocity
+                local deltaSpeed = (curVel - prevVel).Magnitude
+                if prevVel.Magnitude > 22 and deltaSpeed > 28 and (tick() - lastImpactRepair > 2.0) then
+                    impactForce = true
+                    lastImpactRepair = tick()
+                end
+                prevVel = curVel
+            end
+
+            triggerInstantRepair(car, impactForce)
+        end)
+    end
+end)
+
+-- ฟังก์ชันเสกรถในตัวออกมาอัตโนมัติ (ใช้ได้ทั้งตอนกดเสกเองและตอนเปิด Auto Taxi)
+local function spawnMyVehicleNow()
+    local car, seat = findVehicleAndSeat()
+    if car and seat then
+        return car, seat
+    end
+
+    if tick() - lastSpawnAttempt < 1.5 then
+        task.wait(0.4)
+        return findVehicleAndSeat()
+    end
+    lastSpawnAttempt = tick()
+
+    local carName, carSlot = detectOwnedCarAndSlot()
+    local tok = safeToken()
+
+    if tok then
+        if HurricaneAction then
+            callRemote(HurricaneAction, tok, "spawn", carName, carSlot)
+        end
+        -- เผื่อกรณี Remote เสกรถใน XXSpin ใช้ชื่ออื่น
+        for _, child in ipairs(XXSpin:GetChildren()) do
+            if child ~= HurricaneAction and (child:IsA("RemoteFunction") or child:IsA("RemoteEvent")) then
+                local nl = child.Name:lower()
+                if nl:find("vehicle") or nl:find("car") or nl:find("garage") or nl:find("spawn") then
+                    callRemote(child, tok, "spawn", carName, carSlot)
+                end
+            end
+        end
+    end
+
+    for _ = 1, 20 do
+        task.wait(0.2)
+        car, seat = findVehicleAndSeat()
+        if car and seat then
+            return car, seat
+        end
+    end
+
+    -- สำรอง: หากยังไม่เกิด ให้ลองกดปุ่ม "เรียกรถ / เสกรถ / Spawn" ใน PlayerGui
+    pcall(function()
+        local pgui = lp:FindFirstChild("PlayerGui")
+        if not pgui or not firesignal then return end
+        for _, obj in ipairs(pgui:GetDescendants()) do
+            if obj:IsA("GuiButton") and obj.Visible then
+                local txt = tostring(obj.Text or ""):lower()
+                if txt == "" then
+                    for _, lbl in ipairs(obj:GetDescendants()) do
+                        if lbl:IsA("TextLabel") then
+                            txt = txt .. " " .. tostring(lbl.Text or ""):lower()
+                        end
+                    end
+                end
+                if txt:find("เรียกรถ") or txt:find("เสกรถ") or txt:find("spawn") then
+                    firesignal(obj.MouseButton1Click)
+                    firesignal(obj.Activated)
+                    break
+                end
+            end
+        end
+    end)
+
+    for _ = 1, 15 do
+        task.wait(0.2)
+        car, seat = findVehicleAndSeat()
+        if car and seat then
+            return car, seat
+        end
+    end
+
+    return nil, nil
+end
+
+local function ensureInCar()
+    local char = lp.Character or lp.CharacterAdded:Wait()
+    local hum = char:WaitForChild("Humanoid")
+    local hrp = char:WaitForChild("HumanoidRootPart")
+
+    local car, seat = findVehicleAndSeat()
+    if (not car or not seat) and getgenv().AutoSpawnCar then
+        car, seat = spawnMyVehicleNow()
+    end
+
+    if not car or not seat then return nil, nil end
+    setupVehicleDamageWatcher(car)
+
+    if not car.PrimaryPart then
+        car.PrimaryPart = seat
+    end
+
+    for _ = 1, 18 do
+        if not scriptAlive or not getgenv().AutoTaxi then return nil, nil end
+        if hum.SeatPart == seat then
+            return car, seat
+        end
+        pcall(function()
+            seat.Disabled = false
+            hrp.AssemblyLinearVelocity = Vector3.zero
+            hrp.AssemblyAngularVelocity = Vector3.zero
+            hrp.CFrame = seat.CFrame + Vector3.new(0, 2.2, 0)
+            seat:Sit(hum)
+        end)
+        task.wait(0.16)
+    end
+
+    if hum.SeatPart == seat then
+        return car, seat
+    end
+    return nil, nil
+end
+
+local function restoreCarNormal(car, seat)
+    for part, orig in pairs(savedCollisions) do
+        if part and part.Parent then
+            part.CanCollide = orig
+        end
+    end
+    for part, orig in pairs(savedTouches) do
+        if part and part.Parent then
+            part.CanTouch = orig
+        end
+    end
+    table.clear(savedCollisions)
+    table.clear(savedTouches)
+
+    pcall(function()
+        if seat then
+            seat.Throttle = 0
+            seat.Steer = 0
+            pcall(function()
+                seat.ThrottleFloat = 0
+                seat.SteerFloat = 0
+            end)
+        end
+        local char = lp.Character
+        local hrp = char and char:FindFirstChild("HumanoidRootPart")
+        if hrp then
+            hrp.AssemblyLinearVelocity = Vector3.zero
+            hrp.AssemblyAngularVelocity = Vector3.zero
+        end
+        if car then
+            for _, part in ipairs(car:GetDescendants()) do
+                if part:IsA("BasePart") then
+                    part.AssemblyLinearVelocity = Vector3.zero
+                    part.AssemblyAngularVelocity = Vector3.zero
+                end
+            end
+        end
+    end)
+end
+
+local function applyFullNoclip(car, enable)
+    if not enable then
+        restoreCarNormal(car, nil)
+        return
+    end
+
+    local targets = {}
+    if car then table.insert(targets, car) end
+    if lp.Character then table.insert(targets, lp.Character) end
+
+    for _, root in ipairs(targets) do
+        for _, part in ipairs(root:GetDescendants()) do
+            if part:IsA("BasePart") then
+                if savedCollisions[part] == nil then
+                    savedCollisions[part] = part.CanCollide
+                end
+                if savedTouches[part] == nil then
+                    savedTouches[part] = part.CanTouch
+                end
+                part.CanCollide = false
+                if not part:IsA("VehicleSeat") and not part:IsA("Seat") then
+                    part.CanTouch = false
+                end
+            end
+        end
+    end
+
+    if car then
+        local carPos = car:GetPivot().Position
+        for _, folderName in ipairs({ "Vehicles", "Cars", "SpawnedVehicles", "PlayerVehicles" }) do
+            local folder = workspace:FindFirstChild(folderName)
+            if folder then
+                for _, otherCar in ipairs(folder:GetChildren()) do
+                    if otherCar ~= car and otherCar:IsA("Model") then
+                        local pivot = otherCar:GetPivot().Position
+                        if (pivot - carPos).Magnitude <= 90 then
+                            for _, p in ipairs(otherCar:GetDescendants()) do
+                                if p:IsA("BasePart") and p.CanCollide then
+                                    if savedCollisions[p] == nil then
+                                        savedCollisions[p] = true
+                                    end
+                                    p.CanCollide = false
+                                    p.CanTouch = false
+                                end
+                            end
+                        end
+                    end
+                end
+            end
+        end
+    end
+end
+
+local function setCarDriveVelocity(car, seat, linearVel)
+    pcall(function()
+        if seat then
+            seat.Throttle = 0
+            seat.Steer = 0
+        end
+        local char = lp.Character
+        local hrp = char and char:FindFirstChild("HumanoidRootPart")
+        if hrp then
+            hrp.AssemblyLinearVelocity = linearVel
+            hrp.AssemblyAngularVelocity = Vector3.zero
+        end
+        if not car then return end
+        for _, part in ipairs(car:GetDescendants()) do
+            if part:IsA("BasePart") then
+                part.AssemblyLinearVelocity = linearVel
+                part.AssemblyAngularVelocity = Vector3.zero
+            elseif part:IsA("HingeConstraint") or part:IsA("CylindricalConstraint") then
+                if part.ActuatorType == Enum.ActuatorType.Motor then
+                    part.AngularVelocity = 0
+                end
+            end
+        end
+    end)
+end
+
+local function getCarGroundOffset(car)
+    if car and cachedGroundOffset[car] then
+        return cachedGroundOffset[car]
+    end
+    local ok, bbCF, bbSize = pcall(function()
+        return car:GetBoundingBox()
+    end)
+    if ok and bbCF and bbSize then
+        local pivotY = car:GetPivot().Position.Y
+        local bottomY = bbCF.Position.Y - (bbSize.Y * 0.5)
+        local offset = math.clamp((pivotY - bottomY) + 0.06, 1.5, 5.5)
+        cachedGroundOffset[car] = offset
+        return offset
+    end
+    return 2.4
+end
+
+local function buildRoadRaycastParams(car)
+    local params = RaycastParams.new()
+    params.FilterType = Enum.RaycastFilterType.Exclude
+    params.IgnoreWater = true
+    local ignoreList = { car }
+    for _, plr in ipairs(Players:GetPlayers()) do
+        if plr.Character then
+            table.insert(ignoreList, plr.Character)
+        end
+    end
+    for _, folderName in ipairs({ "Vehicles", "Cars", "SpawnedVehicles", "PlayerVehicles" }) do
+        local f = workspace:FindFirstChild(folderName)
+        if f then
+            table.insert(ignoreList, f)
+        end
+    end
+    params.FilterDescendantsInstances = ignoreList
+    return params
+end
+
+local function snapToRoad(pos, car)
+    local params = buildRoadRaycastParams(car)
+    local hit = workspace:Raycast(pos + Vector3.new(0, 4.5, 0), Vector3.new(0, -35, 0), params)
+    if hit and hit.Normal.Y >= 0.65 then
+        return hit.Position
+    end
+    return pos
+end
+
+local function brakeHoldCar(car, seat)
+    if not car then return end
+    for _ = 1, 2 do
+        if not car or not car.Parent then break end
+        setCarDriveVelocity(car, seat, Vector3.zero)
+        RunService.Heartbeat:Wait()
+    end
+    restoreCarNormal(car, seat)
+    for _ = 1, 5 do
+        if not car or not car.Parent then break end
+        setCarDriveVelocity(car, seat, Vector3.zero)
+        RunService.Heartbeat:Wait()
+    end
+end
+
+local function isCarOutOfBounds(car, seat)
+    if not car or not car.Parent then return false end
+    local pos = car:GetPivot().Position
+    if pos.Y < -40 or pos.Y > 800 then
+        return true
+    end
+    local refPart = seat or car.PrimaryPart
+    if refPart and refPart.AssemblyLinearVelocity.Magnitude > 260 then
+        return true
+    end
+    return false
+end
+
+local function getStopPos(targetPos, fromPos, car, phase)
+    local targetGround = snapToRoad(targetPos, car)
+    if phase == "dropoff" then
+        return targetGround
+    end
+
+    local offsetDist = math.clamp(tonumber(getgenv().StopOffset) or 5.5, 3.5, 9)
+    local flatFrom = Vector3.new(fromPos.X - targetGround.X, 0, fromPos.Z - targetGround.Z)
+    local backDir = flatFrom.Magnitude > 0.1 and flatFrom.Unit or Vector3.new(0, 0, 1)
+    local rightDir = Vector3.new(-backDir.Z, 0, backDir.X)
+
+    local candidates = {
+        rightDir,
+        -rightDir,
+        (rightDir + backDir * 0.5).Unit,
+        (-rightDir + backDir * 0.5).Unit,
+        backDir,
+        -backDir,
+    }
+
+    local params = buildRoadRaycastParams(car)
+    for _, dir in ipairs(candidates) do
+        local rawCand = targetGround + (dir * offsetDist)
+        local wallCheck = workspace:Raycast(
+            targetGround + Vector3.new(0, 2.5, 0),
+            dir * (offsetDist + 1.5),
+            params
+        )
+        if not wallCheck then
+            local candGround = snapToRoad(rawCand, car)
+            if math.abs(candGround.Y - targetGround.Y) <= 4 then
+                return candGround
+            end
+        end
+    end
+
+    return targetGround
+end
+
+local function requestRoadWaypointsAsync(startPos, endPos, callback)
+    task.spawn(function()
+        if not getgenv().UseRoadPath then
+            callback(nil)
+            return
+        end
+        local ok, waypoints = pcall(function()
+            local path = PathfindingService:CreatePath({
+                AgentRadius = 3.5,
+                AgentHeight = 5,
+                AgentCanJump = false,
+                WaypointSpacing = 18
+            })
+            path:ComputeAsync(startPos, endPos)
+            if path.Status == Enum.PathStatus.Success then
+                return path:GetWaypoints()
+            end
+            return nil
+        end)
+        if ok and waypoints and #waypoints >= 2 then
+            local pts = {}
+            for i = 2, #waypoints do
+                table.insert(pts, waypoints[i].Position)
+            end
+            callback(pts)
+        else
+            callback(nil)
+        end
+    end)
+end
+
+local function computePassableDirection(pos, desiredDir, params, preferredSide)
+    local flatDir = Vector3.new(desiredDir.X, 0, desiredDir.Z)
+    if flatDir.Magnitude < 0.01 then
+        return Vector3.new(0, 0, -1), false, preferredSide
+    end
+    flatDir = flatDir.Unit
+
+    local origin = pos + Vector3.new(0, 1.4, 0)
+    local lookAhead = 22
+
+    local centerHit = workspace:Raycast(origin, flatDir * lookAhead, params)
+    if not centerHit or centerHit.Normal.Y >= 0.65 then
+        return flatDir, false, preferredSide
+    end
+
+    local side = preferredSide or 1
+    local angleSteps = { 25, 50, 75, 105, 135, 160 }
+    local bestDir = nil
+    local bestDist = -1
+    local bestSide = side
+
+    for _, deg in ipairs(angleSteps) do
+        for _, s in ipairs({ side, -side }) do
+            local rad = math.rad(deg * s)
+            local cosA, sinA = math.cos(rad), math.sin(rad)
+            local candDir = Vector3.new(
+                flatDir.X * cosA - flatDir.Z * sinA,
+                0,
+                flatDir.X * sinA + flatDir.Z * cosA
+            ).Unit
+
+            local hit = workspace:Raycast(origin, candDir * lookAhead, params)
+            if not hit or hit.Normal.Y >= 0.65 then
+                return candDir, true, s
+            end
+            if hit.Distance > bestDist then
+                bestDist = hit.Distance
+                bestDir = candDir
+                bestSide = s
+            end
+        end
+    end
+
+    return bestDir or -flatDir, true, bestSide
+end
+
+local function driveHumanLikeTo(car, seat, rawDestination, stopGround)
+    if not car or not seat or not rawDestination or not stopGround then
+        return false, "invalid"
+    end
+
+    local groundOffset = getCarGroundOffset(car)
+    local restoreDist = math.max(12, tonumber(getgenv().RestoreDistance) or 22)
+    local params = buildRoadRaycastParams(car)
+
+    local waypoints = nil
+    local wpIndex = 1
+    local routeActive = true
+    local directEscapeUntil = 0
+    local preferredAvoidSide = 1
+
+    requestRoadWaypointsAsync(car:GetPivot().Position, stopGround, function(pts)
+        if routeActive and pts and #pts > 0 and tick() >= directEscapeUntil then
+            waypoints = pts
+            wpIndex = 1
+        end
+    end)
+
+    applyFullNoclip(car, getgenv().NoclipMode)
+    setCarDriveVelocity(car, seat, Vector3.zero)
+
+    local lastPlacedPos = car:GetPivot().Position
+    local lastNoclipTick = tick()
+    local loopCheckTick = tick()
+    local loopCheckPos = lastPlacedPos
+
+    local curLook = car:GetPivot().LookVector
+    curLook = Vector3.new(curLook.X, 0, curLook.Z)
+    if curLook.Magnitude < 0.01 then
+        curLook = Vector3.new(0, 0, -1)
+    else
+        curLook = curLook.Unit
+    end
+
+    while scriptAlive and getgenv().AutoTaxi do
+        local dt = math.min(RunService.Heartbeat:Wait(), 0.05)
+
+        if not car or not car.Parent then
+            routeActive = false
+            return false, "missing"
+        end
+
+        if not currentTarget or (currentTarget - rawDestination).Magnitude > 6 then
+            routeActive = false
+            restoreCarNormal(car, seat)
+            return false, "target_changed"
+        end
+
+        local actualPos = car:GetPivot().Position
+        if isCarOutOfBounds(car, seat) or (actualPos - lastPlacedPos).Magnitude > 28 then
+            routeActive = false
+            setCarDriveVelocity(car, seat, Vector3.zero)
+            pcall(function()
+                car:PivotTo(CFrame.new(lastPlacedPos + Vector3.new(0, 0.5, 0)))
+            end)
+            restoreCarNormal(car, seat)
+            return false, "tp"
+        end
+
+        local char = lp.Character
+        local hum = char and char:FindFirstChildOfClass("Humanoid")
+        if not hum or hum.SeatPart ~= seat then
+            car, seat = ensureInCar()
+            if not car or not seat then
+                routeActive = false
+                return false, "unseated"
+            end
+            applyFullNoclip(car, getgenv().NoclipMode)
+            lastPlacedPos = car:GetPivot().Position
+            lastNoclipTick = tick()
+        end
+
+        if tick() - lastNoclipTick >= 0.25 then
+            applyFullNoclip(car, getgenv().NoclipMode)
+            lastNoclipTick = tick()
+        end
+
+        local curPos = car:GetPivot().Position
+        local finalFlatVec = Vector3.new(stopGround.X - curPos.X, 0, stopGround.Z - curPos.Z)
+        local finalFlatDist = finalFlatVec.Magnitude
+        local directDir = finalFlatDist > 0.001 and finalFlatVec.Unit or curLook
+
+        if tick() - loopCheckTick >= 1.2 then
+            local netMoved = Vector3.new(curPos.X - loopCheckPos.X, 0, curPos.Z - loopCheckPos.Z).Magnitude
+            if netMoved < 14 and finalFlatDist > 12 then
+                waypoints = nil
+                directEscapeUntil = tick() + 3.0
+                if getgenv().NoclipMode then
+                    curLook = directDir
+                else
+                    local escapeDir, _, newSide = computePassableDirection(curPos, directDir, params, -preferredAvoidSide)
+                    preferredAvoidSide = newSide
+                    curLook = escapeDir
+                end
+                task.delay(2.2, function()
+                    if routeActive and scriptAlive and getgenv().AutoTaxi then
+                        requestRoadWaypointsAsync(car:GetPivot().Position, stopGround, function(pts)
+                            if routeActive and pts and #pts > 0 and tick() >= directEscapeUntil then
+                                waypoints = pts
+                                wpIndex = 1
+                            end
+                        end)
+                    end
+                end)
+            end
+            loopCheckTick = tick()
+            loopCheckPos = curPos
+        end
+
+        local activeGoal = stopGround
+        if getgenv().UseRoadPath and waypoints and wpIndex <= #waypoints and tick() >= directEscapeUntil then
+            while wpIndex <= #waypoints do
+                local wp = waypoints[wpIndex]
+                local wpVec = Vector3.new(wp.X - curPos.X, 0, wp.Z - curPos.Z)
+                local wpFlatDist = wpVec.Magnitude
+                local isBehind = wpFlatDist < 22 and wpFlatDist > 0.1 and (wpVec.Unit:Dot(directDir) < -0.25)
+                if wpFlatDist <= 13 or isBehind or finalFlatDist <= 20 then
+                    wpIndex += 1
+                else
+                    activeGoal = wp
+                    break
+                end
+            end
+        end
+
+        local goalVec = Vector3.new(activeGoal.X - curPos.X, 0, activeGoal.Z - curPos.Z)
+        local goalDist = goalVec.Magnitude
+        local baseDir = goalDist > 0.001 and goalVec.Unit or directDir
+
+        local targetDir = baseDir
+        if not getgenv().NoclipMode then
+            local avoidDir, _, newSide = computePassableDirection(curPos, baseDir, params, preferredAvoidSide)
+            preferredAvoidSide = newSide
+            targetDir = avoidDir
+        else
+            local wallHit = workspace:Raycast(curPos + Vector3.new(0, 1.4, 0), baseDir * 14, params)
+            if wallHit and wallHit.Instance and wallHit.Instance:IsA("Terrain") and wallHit.Normal.Y < 0.45 then
+                local avoidDir, _, newSide = computePassableDirection(curPos, baseDir, params, preferredAvoidSide)
+                preferredAvoidSide = newSide
+                targetDir = avoidDir
+            end
+        end
+
+        local dotAlign = math.clamp(curLook:Dot(targetDir), -1, 1)
+        if dotAlign < 0.25 then
+            curLook = curLook:Lerp(targetDir, math.clamp(dt * 22, 0.35, 1))
+        else
+            curLook = curLook:Lerp(targetDir, math.clamp(dt * 12, 0.2, 1))
+        end
+
+        if curLook.Magnitude < 0.01 then
+            curLook = targetDir
+        else
+            curLook = curLook.Unit
+        end
+
+        local maxSpeed = math.clamp(tonumber(getgenv().TaxiSpeed) or 100, 25, 180)
+        local turnFactor = math.clamp((dotAlign + 1) * 0.5, 0.35, 1)
+        local speed = maxSpeed * turnFactor
+
+        if finalFlatDist <= restoreDist then
+            local t = math.clamp(finalFlatDist / restoreDist, 0, 1)
+            speed = math.clamp(16 + (maxSpeed - 16) * t, 16, maxSpeed)
+            curLook = directDir
+        end
+
+        if finalFlatDist <= 2.2 or (speed * dt) >= finalFlatDist then
+            break
+        end
+
+        local stepDist = math.min(speed * dt, finalFlatDist)
+        local nextXZ = Vector3.new(curPos.X, 0, curPos.Z) + curLook * stepDist
+
+        local groundHit = workspace:Raycast(
+            Vector3.new(nextXZ.X, curPos.Y + 3.0, nextXZ.Z),
+            Vector3.new(0, -24, 0),
+            params
+        )
+
+        local roadY = curPos.Y - groundOffset
+        if groundHit and groundHit.Normal.Y >= 0.65 then
+            if math.abs(groundHit.Position.Y - roadY) <= 12 then
+                roadY = groundHit.Position.Y
+            end
+        elseif finalFlatDist <= 30 then
+            roadY = stopGround.Y
+        end
+
+        local targetY = roadY + groundOffset
+        local maxVerticalStep = math.max(18 * dt, 0.4)
+        local deltaY = math.clamp(targetY - curPos.Y, -maxVerticalStep, maxVerticalStep)
+        local nextY = curPos.Y + deltaY
+
+        local nextPos = Vector3.new(nextXZ.X, nextY, nextXZ.Z)
+        local okPivot = pcall(function()
+            car:PivotTo(CFrame.lookAt(nextPos, nextPos + curLook))
+        end)
+        if not okPivot then
+            routeActive = false
+            return false, "pivot_failed"
+        end
+        lastPlacedPos = nextPos
+
+        setCarDriveVelocity(car, seat, curLook * speed)
+    end
+
+    routeActive = false
+
+    if not scriptAlive or not getgenv().AutoTaxi then
+        restoreCarNormal(car, seat)
+        return false, "disabled"
+    end
+
+    local finalPos = stopGround + Vector3.new(0, groundOffset + 0.08, 0)
+    pcall(function()
+        car:PivotTo(CFrame.lookAt(finalPos, finalPos + curLook))
+    end)
+    brakeHoldCar(car, seat)
+    task.wait(0.2)
+
+    local postPos = car:GetPivot().Position
+    local postFlatDist = Vector3.new(postPos.X - stopGround.X, 0, postPos.Z - stopGround.Z).Magnitude
+    if isCarOutOfBounds(car, seat) or postFlatDist > 15 or math.abs(postPos.Y - stopGround.Y) > 12 then
+        return false, "tp"
+    end
+
+    return true, nil
+end
+
+addConn(BaysideJobEvent.OnClientEvent:Connect(function(action, arg2, arg3, arg4)
+    if not scriptAlive or not getgenv().AutoTaxi then return end
+    if action == "target" and arg2 == "taxi" and typeof(arg3) == "Vector3" then
+        currentTarget = arg3
+        lastTargetTick = tick()
+        taxiActive = true
+        local desc = tostring(arg4 or ""):lower()
+        if desc:find("drive to") or desc:find("ขับรถไป") or desc:find("ส่ง") then
+            currentPhase = "dropoff"
+        else
+            currentPhase = "pickup"
+        end
+    elseif action == "toast" and type(arg2) == "string" then
+        local msg = arg2:lower()
+        if msg:find("taxi off") then
+            currentTarget = nil
+            taxiActive = false
+            currentPhase = "idle"
+            local car, seat = findVehicleAndSeat()
+            if car then restoreCarNormal(car, seat) end
+        elseif msg:find("ride done") or msg:find("cancelled") or msg:find("ended") then
+            currentTarget = nil
+            currentPhase = "idle"
+            local car, seat = findVehicleAndSeat()
+            if car then restoreCarNormal(car, seat) end
+        elseif msg:find("customer in") then
+            taxiActive = true
+            currentPhase = "dropoff"
+        elseif msg:find("taxi on") then
+            taxiActive = true
+        end
+    elseif action == "taxi" or action == "state" or action == "status" then
+        if arg2 == false or tostring(arg2):lower() == "off" then
+            currentTarget = nil
+            taxiActive = false
+            currentPhase = "idle"
+            local car, seat = findVehicleAndSeat()
+            if car then restoreCarNormal(car, seat) end
+        elseif arg2 == true or tostring(arg2):lower() == "on" then
+            taxiActive = true
+        end
+    end
+end))
+
+getgenv()._BaysideTaxiCleanup = function()
+    scriptAlive = false
+    getgenv().AutoTaxi = false
+    for _, conn in ipairs(connections) do
+        pcall(function() conn:Disconnect() end)
+    end
+    table.clear(connections)
+    local car, seat = findVehicleAndSeat()
+    if car then
+        restoreCarNormal(car, seat)
+    end
+end
+
+task.spawn(function()
+    local cachedTarget = nil
+    local cachedPhase = nil
+    local cachedStopGround = nil
+    local arrivedAtTarget = nil
+    local arrivedTick = 0
+
+    while scriptAlive do
+        if not getgenv().AutoTaxi then
+            task.wait(0.3)
+            continue
+        end
+
+        local car, seat = ensureInCar()
+        if not car or not seat then
+            task.wait(0.8)
+            continue
+        end
+
+        if taxiActive and currentTarget == nil and (tick() - lastTargetTick > 30) then
+            taxiActive = false
+        end
+
+        if not taxiActive and (tick() - lastJobCall >= 1.5) then
+            restoreCarNormal(car, seat)
+            task.wait(0.35)
+            local tok = safeToken()
+            if tok then
+                lastJobCall = tick()
+                local ok, res = callRemote(BaysideJobAction, tok, "taxi")
+                if ok and res ~= false then
+                    taxiActive = true
+                    lastTargetTick = tick()
+                end
+            end
+            task.wait(0.5)
+        end
+
+        local dest = currentTarget
+        if dest then
+            if cachedTarget ~= dest or cachedPhase ~= currentPhase or not cachedStopGround then
+                cachedTarget = dest
+                cachedPhase = currentPhase
+                cachedStopGround = getStopPos(dest, car:GetPivot().Position, car, currentPhase)
+                arrivedAtTarget = nil
+                arrivedTick = 0
+            end
+
+            if isCarOutOfBounds(car, seat) then
+                setCarDriveVelocity(car, seat, Vector3.zero)
+                pcall(function()
+                    local safePos = cachedStopGround + Vector3.new(0, getCarGroundOffset(car) + 0.1, 0)
+                    car:PivotTo(CFrame.new(safePos))
+                end)
+                brakeHoldCar(car, seat)
+                arrivedAtTarget = nil
+                task.wait(0.2)
+                continue
+            end
+
+            local carPos = car:GetPivot().Position
+            local flatDistToStop = Vector3.new(carPos.X - cachedStopGround.X, 0, carPos.Z - cachedStopGround.Z).Magnitude
+            local verticalDiff = math.abs(carPos.Y - cachedStopGround.Y)
+
+            if arrivedAtTarget == dest and (tick() - arrivedTick >= 1.2) and (flatDistToStop > 15 or verticalDiff > 12) then
+                arrivedAtTarget = nil
+                restoreCarNormal(car, seat)
+                task.wait(0.3)
+            end
+
+            if flatDistToStop > 3.2 and arrivedAtTarget ~= dest then
+                local okDrive, failReason = driveHumanLikeTo(car, seat, dest, cachedStopGround)
+                if okDrive and getgenv().AutoTaxi and currentTarget == dest then
+                    arrivedAtTarget = dest
+                    arrivedTick = tick()
+                    brakeHoldCar(car, seat)
+                elseif failReason == "tp" or failReason == "unseated" then
+                    arrivedAtTarget = nil
+                    task.wait(0.3)
+                end
+            else
+                if arrivedAtTarget ~= dest then
+                    arrivedAtTarget = dest
+                    arrivedTick = tick()
+                    brakeHoldCar(car, seat)
+                end
+                task.wait(0.15)
+            end
+        else
+            if cachedTarget ~= nil or arrivedAtTarget ~= nil then
+                restoreCarNormal(car, seat)
+            end
+            cachedTarget = nil
+            cachedPhase = nil
+            cachedStopGround = nil
+            arrivedAtTarget = nil
+            arrivedTick = 0
+            task.wait(0.25)
+        end
+    end
+end)
+
+-- ==========================================
+-- 4. สร้างเมนูแท็กซี่ใน UI (เสกรถอัตโนมัติ + ซ่อมตลอดเวลา)
+-- ==========================================
+local mainSection = Window:Section({
+    Title  = "HACK X TH",
+    Opened = true,
+})
+
+local taxiTab = mainSection:Tab({
+    Title  = "Auto Taxi",
+    Icon   = "car",
+    Locked = false,
+})
+
+taxiTab:Divider()
+
+getgenv().toggles.AutoTaxi = taxiTab:Toggle({
+    Title = "Auto Taxi (เสกรถ + เริ่มฟาร์มทันที)",
+    Desc  = "กดเปิดปุ๊บจะเสกรถในตัว ขึ้นนั่ง และรับ-ส่งผู้โดยสารอัตโนมัติ",
+    Icon  = "navigation",
+    Value = false,
+    Callback = function(state)
+        getgenv().AutoTaxi = state
+        if state then
+            task.spawn(function()
+                ensureInCar()
+            end)
+        else
+            currentTarget = nil
+            taxiActive = false
+            currentPhase = "idle"
+            local car, seat = findVehicleAndSeat()
+            if car then
+                restoreCarNormal(car, seat)
+            end
+        end
+    end
+})
+
+getgenv().toggles.AutoRepair = taxiTab:Toggle({
+    Title = "Auto Repair (ซ่อมรถอัตโนมัติตลอดเวลา)",
+    Desc  = "ซ่อมทันทีเมื่อรถเลือดลด มีรอยชน หรือมีควันขึ้น",
+    Icon  = "wrench",
+    Value = true,
+    Callback = function(state)
+        getgenv().AutoRepair = state
+        if state then
+            local car = findVehicleAndSeat()
+            if car then
+                triggerInstantRepair(car, true)
+            end
+        end
+    end
+})
+
+taxiTab:Button({
+    Title = "เสกรถในตัวออกมาทันที (Spawn Car Now)",
+    Desc  = "เรียกรถของตัวเองออกมาและวาร์ปขึ้นนั่งทันที",
+    Icon  = "key",
+    Callback = function()
+        task.spawn(function()
+            local car, seat = spawnMyVehicleNow()
+            if car and seat then
+                local char = lp.Character
+                local hum = char and char:FindFirstChildOfClass("Humanoid")
+                local hrp = char and char:FindFirstChild("HumanoidRootPart")
+                if hum and hrp then
+                    seat.Disabled = false
+                    hrp.CFrame = seat.CFrame + Vector3.new(0, 2.2, 0)
+                    seat:Sit(hum)
+                end
+            end
+        end)
+    end
+})
+
+getgenv().inputs.TaxiCarName = taxiTab:Input({
+    Title       = "ชื่อรถที่ต้องการเสก (Auto = ค้นหาในตัวอัตโนมัติ)",
+    Desc        = "ปล่อยเป็น Auto ได้เลย หรือพิมพ์ชื่อรถหากมีหลายคัน",
+    Placeholder = "Auto",
+    Value       = "Auto",
+    Callback    = function(val)
+        local clean = tostring(val or ""):gsub("^%s+", ""):gsub("%s+$", "")
+        getgenv().TaxiCar = (clean == "") and "Auto" or clean
+    end
+})
+
+taxiTab:Select()
+
+-- ==========================================
+-- 5. ฟังก์ชันไล่เฉดสี HX (ม่วงนีออน - แดงคริมสัน - ทอง)
+-- ==========================================
+local function applyHXGradient(parent, rotation)
+    local grad = Instance.new("UIGradient")
+    grad.Rotation = rotation or 35
+    grad.Color = ColorSequence.new({
+        ColorSequenceKeypoint.new(0.00, Color3.fromHex("#a626ff")),
+        ColorSequenceKeypoint.new(0.55, Color3.fromHex("#ff1e38")),
+        ColorSequenceKeypoint.new(1.00, Color3.fromHex("#ffc800")),
+    })
+    grad.Parent = parent
+    return grad
+end
+
+-- ==========================================
+-- 6. ปุ่มเปิด-ปิด HX (H ขาวเงิน + X แดง + มงกุฎทอง)
+-- ==========================================
+local playerGui = LocalPlayer:WaitForChild("PlayerGui")
+local guiTarget = safeHui or playerGui
+
+local oldToggle = guiTarget:FindFirstChild("WinnableToggle")
+if oldToggle then oldToggle:Destroy() end
+if playerGui:FindFirstChild("WinnableToggle") then
+    playerGui.WinnableToggle:Destroy()
+end
+
+local toggleGui = Instance.new("ScreenGui")
+toggleGui.Name = "WinnableToggle"
+toggleGui.ResetOnSpawn = false
+toggleGui.DisplayOrder = 1005
+toggleGui.Parent = guiTarget
+
+local outerFrame = Instance.new("Frame")
+outerFrame.Name = "HXButtonContainer"
+outerFrame.Size = UDim2.fromOffset(62, 62)
+outerFrame.Position = UDim2.new(0, 18, 0, 18)
+outerFrame.BackgroundColor3 = Color3.fromHex("#07030f")
+outerFrame.BackgroundTransparency = 0.04
+outerFrame.BorderSizePixel = 0
+outerFrame.Parent = toggleGui
+
+local outerCorner = Instance.new("UICorner")
+outerCorner.CornerRadius = UDim.new(0, 16)
+outerCorner.Parent = outerFrame
+
+local outerStroke = Instance.new("UIStroke")
+outerStroke.Color = Color3.fromHex("#ffffff")
+outerStroke.Thickness = 2.2
+outerStroke.Transparency = 0.05
+outerStroke.Parent = outerFrame
+applyHXGradient(outerStroke, 135)
+
+local bgGrad = Instance.new("UIGradient")
+bgGrad.Rotation = 135
+bgGrad.Color = ColorSequence.new({
+    ColorSequenceKeypoint.new(0.0, Color3.fromHex("#220b42")),
+    ColorSequenceKeypoint.new(0.5, Color3.fromHex("#080412")),
+    ColorSequenceKeypoint.new(1.0, Color3.fromHex("#2e0712")),
+})
+bgGrad.Parent = outerFrame
+
+local btnScale = Instance.new("UIScale")
+btnScale.Scale = 1
+btnScale.Parent = outerFrame
+
+local toggleButton = Instance.new("TextButton")
+toggleButton.Name = "HXButton"
+toggleButton.Size = UDim2.fromScale(1, 1)
+toggleButton.BackgroundTransparency = 1
+toggleButton.RichText = true
+toggleButton.Font = Enum.Font.GothamBlack
+toggleButton.TextSize = 24
+toggleButton.Text = '<font color="#F4F6FF">H</font><font color="#FF1E38">X</font>'
+toggleButton.AutoButtonColor = false
+toggleButton.Active = true
+toggleButton.ZIndex = 3
+toggleButton.Parent = outerFrame
+
+local textStroke = Instance.new("UIStroke")
+textStroke.Color = Color3.fromHex("#000000")
+textStroke.Thickness = 1.5
+textStroke.Transparency = 0.25
+textStroke.Parent = toggleButton
+
+local crownBadge = Instance.new("TextLabel")
+crownBadge.Name = "CrownAccent"
+crownBadge.Size = UDim2.fromOffset(22, 22)
+crownBadge.Position = UDim2.new(0, -4, 0, -8)
+crownBadge.Rotation = -18
+crownBadge.BackgroundTransparency = 1
+crownBadge.Text = "👑"
+crownBadge.TextSize = 15
+crownBadge.Font = Enum.Font.GothamBold
+crownBadge.Active = false
+crownBadge.ZIndex = 5
+crownBadge.Parent = outerFrame
+
+local bottomBar = Instance.new("Frame")
+bottomBar.Size = UDim2.new(0.55, 0, 0, 2)
+bottomBar.AnchorPoint = Vector2.new(0.5, 1)
+bottomBar.Position = UDim2.new(0.5, 0, 1, -6)
+bottomBar.BackgroundColor3 = Color3.fromHex("#ffffff")
+bottomBar.BorderSizePixel = 0
+bottomBar.ZIndex = 4
+bottomBar.Parent = outerFrame
+applyHXGradient(bottomBar, 0)
+
+local barCorner = Instance.new("UICorner")
+barCorner.CornerRadius = UDim.new(1, 0)
+barCorner.Parent = bottomBar
+
+toggleButton.MouseEnter:Connect(function()
+    TweenService:Create(btnScale, TweenInfo.new(0.16, Enum.EasingStyle.Quad), { Scale = 1.08 }):Play()
+end)
+
+toggleButton.MouseLeave:Connect(function()
+    TweenService:Create(btnScale, TweenInfo.new(0.16, Enum.EasingStyle.Quad), { Scale = 1.00 }):Play()
+end)
+
+local dragging, dragInput, dragStart, startPos, movedDistance
+
+toggleButton.InputBegan:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1
+        or input.UserInputType == Enum.UserInputType.Touch then
+        dragging = true
+        movedDistance = 0
+        dragStart = input.Position
+        startPos = outerFrame.Position
+
+        input.Changed:Connect(function()
+            if input.UserInputState == Enum.UserInputState.End then
+                dragging = false
+            end
+        end)
+    end
+end)
+
+toggleButton.InputChanged:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseMovement
+        or input.UserInputType == Enum.UserInputType.Touch then
+        dragInput = input
+    end
+end)
+
+UIS.InputChanged:Connect(function(input)
+    if input == dragInput and dragging then
+        local delta = input.Position - dragStart
+        movedDistance = delta.Magnitude
+        outerFrame.Position = UDim2.new(
+            startPos.X.Scale,
+            startPos.X.Offset + delta.X,
+            startPos.Y.Scale,
+            startPos.Y.Offset + delta.Y
+        )
+    end
+end)
+
+toggleButton.MouseButton1Click:Connect(function()
+    if (movedDistance or 0) > 6 then return end
+    TweenService:Create(btnScale, TweenInfo.new(0.08), { Scale = 0.92 }):Play()
+    task.delay(0.08, function()
+        TweenService:Create(btnScale, TweenInfo.new(0.14), { Scale = 1.0 }):Play()
+    end)
+    if Window and Window.Toggle then
+        Window:Toggle()
+    end
+end)
+
+-- ==========================================
+-- 7. CUSTOM SIGNATURE LAYER (แสงนีออนม่วง-แดง + ละอองพลังงานใน UI)
+-- ==========================================
+local oldFX = guiTarget:FindFirstChild("HX_SignatureFX")
+if oldFX then oldFX:Destroy() end
+if playerGui:FindFirstChild("HX_SignatureFX") then
+    playerGui.HX_SignatureFX:Destroy()
+end
+
+local windGui, windMainFrame
+local function findWindWindow()
+    local containers = { safeHui, CoreGui, playerGui }
+    for _, container in ipairs(containers) do
+        if container then
+            for _, gui in ipairs(container:GetChildren()) do
+                if gui:IsA("ScreenGui") and not existingGuis[gui] and gui ~= toggleGui then
+                    windGui = gui
+                    break
+                end
+            end
+        end
+        if windGui then break end
+    end
+
+    if windGui then
+        local bestArea = 0
+        for _, desc in ipairs(windGui:GetDescendants()) do
+            if (desc:IsA("Frame") or desc:IsA("CanvasGroup")) and desc.Visible then
+                local sz = desc.AbsoluteSize
+                local area = sz.X * sz.Y
+                if sz.X >= 450 and sz.Y >= 300 and area > bestArea then
+                    bestArea = area
+                    windMainFrame = desc
+                end
+            end
+        end
+    end
+end
+findWindWindow()
+
+local fxGui = Instance.new("ScreenGui")
+fxGui.Name = "HX_SignatureFX"
+fxGui.ResetOnSpawn = false
+fxGui.IgnoreGuiInset = true
+fxGui.DisplayOrder = (windGui and (windGui.DisplayOrder + 1)) or 999
+fxGui.Parent = guiTarget
+
+local uiOverlay = Instance.new("Frame")
+uiOverlay.Name = "HXSignatureOverlay"
+uiOverlay.Size = UDim2.fromOffset(580, 460)
+uiOverlay.Position = UDim2.new(0.5, -290, 0.5, -230)
+uiOverlay.BackgroundTransparency = 1
+uiOverlay.Active = false
+uiOverlay.Parent = fxGui
+
+local outerNeonBorder = Instance.new("UIStroke")
+outerNeonBorder.Color = Color3.fromHex("#ffffff")
+outerNeonBorder.Thickness = 1.8
+outerNeonBorder.Transparency = 0.1
+outerNeonBorder.Parent = uiOverlay
+applyHXGradient(outerNeonBorder, 25)
+
+local overlayCorner = Instance.new("UICorner")
+overlayCorner.CornerRadius = UDim.new(0, 14)
+overlayCorner.Parent = uiOverlay
+
+local mapLabel = Instance.new("TextLabel")
+mapLabel.Name = "MapNameLabel"
+mapLabel.Size = UDim2.fromOffset(250, 30)
+mapLabel.AnchorPoint = Vector2.new(0.5, 1)
+mapLabel.Position = UDim2.new(0.5, 0, 0, -8)
+mapLabel.BackgroundColor3 = Color3.fromHex("#080412")
+mapLabel.BackgroundTransparency = 0.06
+mapLabel.RichText = true
+mapLabel.Font = Enum.Font.GothamBlack
+mapLabel.TextSize = 13
+mapLabel.TextColor3 = Color3.fromHex("#f4f6ff")
+mapLabel.Text = '⚡  <font color="#C97AFF">แมพ:</font> ' .. MAP_NAME .. '  ⚡'
+mapLabel.Active = false
+mapLabel.Parent = uiOverlay
+
+local mapCorner = Instance.new("UICorner")
+mapCorner.CornerRadius = UDim.new(0, 8)
+mapCorner.Parent = mapLabel
+
+local mapStroke = Instance.new("UIStroke")
+mapStroke.Color = Color3.fromHex("#ffffff")
+mapStroke.Thickness = 1.5
+mapStroke.Transparency = 0.1
+mapStroke.Parent = mapLabel
+applyHXGradient(mapStroke, 0)
+
+local innerClip = Instance.new("Frame")
+innerClip.Name = "InnerEnergyLayer"
+innerClip.Size = UDim2.fromScale(1, 1)
+innerClip.BackgroundTransparency = 1
+innerClip.ClipsDescendants = true
+innerClip.Active = false
+innerClip.Parent = uiOverlay
+
+local innerCorner = Instance.new("UICorner")
+innerCorner.CornerRadius = UDim.new(0, 14)
+innerCorner.Parent = innerClip
+
+local function addNeonEdgeGlow(size, pos, rotation, hexColor)
+    local glow = Instance.new("Frame")
+    glow.Size = size
+    glow.Position = pos
+    glow.BackgroundColor3 = Color3.fromHex(hexColor)
+    glow.BackgroundTransparency = 0
+    glow.BorderSizePixel = 0
+    glow.Active = false
+    glow.ZIndex = 3
+    glow.Parent = innerClip
+
+    local grad = Instance.new("UIGradient")
+    grad.Rotation = rotation
+    grad.Transparency = NumberSequence.new({
+        NumberSequenceKeypoint.new(0.00, 0.72),
+        NumberSequenceKeypoint.new(0.50, 0.92),
+        NumberSequenceKeypoint.new(1.00, 1.00),
+    })
+    grad.Parent = glow
+end
+
+addNeonEdgeGlow(UDim2.new(1, 0, 0, 22), UDim2.new(0, 0, 0, 0), 90, "#a626ff")
+addNeonEdgeGlow(UDim2.new(1, 0, 0, 22), UDim2.new(0, 0, 1, -22), 270, "#ff1e38")
+addNeonEdgeGlow(UDim2.new(0, 16, 1, 0), UDim2.new(0, 0, 0, 0), 0, "#a626ff")
+addNeonEdgeGlow(UDim2.new(0, 16, 1, 0), UDim2.new(1, -16, 0, 0), 180, "#ff1e38")
+
+local sigBadge = Instance.new("TextLabel")
+sigBadge.Name = "SignatureWatermark"
+sigBadge.Size = UDim2.fromOffset(230, 20)
+sigBadge.AnchorPoint = Vector2.new(1, 1)
+sigBadge.Position = UDim2.new(1, -12, 1, -8)
+sigBadge.BackgroundColor3 = Color3.fromHex("#090414")
+sigBadge.BackgroundTransparency = 0.35
+sigBadge.RichText = true
+sigBadge.Font = Enum.Font.GothamBold
+sigBadge.TextSize = 10
+sigBadge.TextColor3 = Color3.fromHex("#f4f6ff")
+sigBadge.Text = '👑 <font color="#FFFFFF">HACK</font> <font color="#FF1E38">X</font> <font color="#C97AFF">TH</font> • SIGNATURE'
+sigBadge.Active = false
+sigBadge.ZIndex = 5
+sigBadge.Parent = innerClip
+
+local sigCorner = Instance.new("UICorner")
+sigCorner.CornerRadius = UDim.new(0, 6)
+sigCorner.Parent = sigBadge
+
+local sigStroke = Instance.new("UIStroke")
+sigStroke.Color = Color3.fromHex("#ffffff")
+sigStroke.Thickness = 1
+sigStroke.Transparency = 0.35
+sigStroke.Parent = sigBadge
+applyHXGradient(sigStroke, 0)
+
+local sparkColors = {
+    Color3.fromHex("#b84dff"),
+    Color3.fromHex("#ff1e38"),
+    Color3.fromHex("#ffc800"),
+    Color3.fromHex("#e5ccff"),
+}
+
+local function spawnEnergySpark()
+    if not uiOverlay.Visible then return end
+
+    local spark = Instance.new("Frame")
+    spark.Active = false
+    spark.ZIndex = 3
+    spark.BorderSizePixel = 0
+
+    local sz = math.random(2, 4)
+    spark.Size = UDim2.fromOffset(sz, sz)
+
+    local startX = math.random(3, 97) / 100
+    spark.Position = UDim2.new(startX, 0, 1.02, 0)
+    spark.BackgroundColor3 = sparkColors[math.random(1, #sparkColors)]
+    spark.BackgroundTransparency = math.random(20, 45) / 100
+    spark.Parent = innerClip
+
+    local corner = Instance.new("UICorner")
+    corner.CornerRadius = UDim.new(1, 0)
+    corner.Parent = spark
+
+    local duration = math.random(38, 68) / 10
+    local drift = math.random(-24, 24)
+
+    local tween = TweenService:Create(
+        spark,
+        TweenInfo.new(duration, Enum.EasingStyle.Sine, Enum.EasingDirection.Out),
+        {
+            Position = UDim2.new(startX, drift, -0.04, 0),
+            BackgroundTransparency = 1,
+        }
+    )
+    tween:Play()
+    tween.Completed:Connect(function()
+        spark:Destroy()
+    end)
+end
+
+task.spawn(function()
+    while fxGui.Parent do
+        spawnEnergySpark()
+        task.wait(0.18)
+    end
+end)
+
+RunService.RenderStepped:Connect(function()
+    if not windMainFrame or not windMainFrame.Parent then
+        findWindWindow()
+    end
+
+    if windGui and windMainFrame then
+        local isShown = windGui.Enabled
+            and windMainFrame.Visible
+            and windMainFrame.AbsoluteSize.X > 20
+            and windMainFrame.AbsoluteSize.Y > 20
+
+        uiOverlay.Visible = isShown
+        if isShown then
+            local pos = windMainFrame.AbsolutePosition
+            local sz  = windMainFrame.AbsoluteSize
+            uiOverlay.Position = UDim2.fromOffset(pos.X, pos.Y)
+            uiOverlay.Size     = UDim2.fromOffset(sz.X, sz.Y)
+        end
+    end
+end)
